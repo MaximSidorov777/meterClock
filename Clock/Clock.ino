@@ -1,11 +1,11 @@
 #include <Arduino.h>
 #include "ui.h"
 #include "lvgl.h"
-#include "demos/lv_demos.h"
 #include "bsp_lvgl_port.h"
 #include "./src/port_bsp/i2c_bsp.h"
 #include "./src/port_bsp/axp2101_bsp.h"
 #include "pcf85063a.h"
+#include "network_clock.h"
 #include <EEPROM.h>
 
 #define EEPROM_SIZE 1
@@ -22,7 +22,9 @@ unsigned long lastUpdateRTC = 0;
 unsigned long lastUpdateLINE = 0;
 
 uint8_t back = 50;  // backlight
-int deb=0;
+bool keyDown = false;
+bool longPressHandled = false;
+uint32_t keyDownAt = 0;
 
 bool timeFormat=0;  //0 = 24h 1= 12H
 int minn=0;
@@ -64,17 +66,8 @@ void setup() {
   esp_err_t ret = pcf85063a_init(&pcf85063, I2cMasterBus_.Get_I2cBusHandle(), PCF85063A_ADDRESS);
   if (ret != ESP_OK) {
     ESP_LOGE("pcf85063", "Failed to initialize PCF85063 (error: %d)", ret);
-  } else {
-    pcf85063a_datetime_t datatime = {
-      .year = 2026,
-      .month = 1,
-      .day = 1,
-      .hour = 18,
-      .min = 34,
-      .sec = 0
-    };
-    //pcf85063a_set_time_date(&pcf85063, datatime);
   }
+  networkClockBegin(ret == ESP_OK ? &pcf85063 : nullptr);
 }
 
 void setTimeFormat(lv_event_t * e)  //24h or 12 h
@@ -119,15 +112,10 @@ void timeSetF(lv_event_t * e)
 
     if (btn == ui_okBut)
     {
-      pcf85063a_datetime_t datatime = {
-      .year = 2026,
-      .month = 1,
-      .day = 1,
-      .hour = hrss,
-      .min = minn,
-      .sec = 0
-    };
-    pcf85063a_set_time_date(&pcf85063, datatime);
+    pcf85063a_datetime_t manual = {};
+    manual.hour = hrss;
+    manual.min = minn;
+    pcf85063a_set_time(&pcf85063, manual);
     lv_scr_load(ui_Screen1);
     }
 }
@@ -145,6 +133,8 @@ void setTimeScreen(lv_event_t * e)
 
 
 void loop() {
+   delay(1);
+   networkClockPoll();
 
    lv_obj_t *current;
 
@@ -155,18 +145,25 @@ if (bsp_lvgl_lock(10)) {
     return;
 }
 
-    if (current == ui_Screen1) {
+    if (digitalRead(10) == LOW) {
+      if (!keyDown) {
+        keyDownAt = millis();
+        keyDown = true;
+        longPressHandled = false;
+      } else if (!longPressHandled && millis() - keyDownAt >= 3000) {
+        longPressHandled = true;
+        networkClockOpenSetup();
+      }
+    } else if (keyDown) {
+      keyDown = false;
+      if (!longPressHandled && millis() - keyDownAt >= 25 && current == ui_Screen1) {
+        back += 20;
+        if (back > 100) back = 20;
+        Lcd_SetBacklight(back);
+      }
+    }
 
-    if(digitalRead(10)==0)
-    {
-        if(deb==0)
-        {
-            deb=1;
-            back=back+20;
-            if(back>100) back=20;
-            Lcd_SetBacklight(back);
-        }
-    }else deb=0;
+    if (current == ui_Screen1) {
 
 
     if (millis() - lastUpdateLINE >= 6)
@@ -248,8 +245,9 @@ int smallLinePosX[8]={178,180,178,180,178,180,178,180};
   }
 
   if (current == ui_Screen2) {
-    if(change)
+    if(bsp_lvgl_lock(10))
     {
+    if(change) {
 
        int displayHour = hrss;
 
@@ -270,6 +268,8 @@ int smallLinePosX[8]={178,180,178,180,178,180,178,180};
     lv_label_set_text(ui_setHr,buf);
     lv_label_set_text(ui_setMin,buf2);
     change=0;
+    }
+    bsp_lvgl_unlock();
     }
   }
 }

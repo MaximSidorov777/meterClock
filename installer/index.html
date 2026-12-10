@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>meterClock — установка прошивки</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #161817; color: #f3efe6; font: 17px/1.6 "Segoe UI", Roboto, sans-serif }
+  main { max-width: 700px; margin: auto; padding: clamp(24px, 7vw, 72px) 24px }
+  h1, h2 { line-height: 1.15; font-weight: 650; letter-spacing: -.035em }
+  h1 { font-size: clamp(44px, 10vw, 76px); margin: .15em 0 }
+  h2 { font-size: 26px; margin: 0 0 .7em }
+  .board { color: #e8ad84; font-size: 16px; margin: 0 }
+  section { border-top: 1px solid #444741; margin-top: 32px; padding-top: 26px }
+  button { cursor: pointer; font: inherit; font-weight: 650; border: 0; border-radius: 6px; background: #f0ad7b; color: #1b1815; padding: 12px 22px }
+  button:focus-visible, a:focus-visible { outline: 3px solid white; outline-offset: 4px }
+  a { color: #f0b68a } li { padding-left: .25em; margin: .5em 0 } ol { padding-left: 1.5em }
+  footer { margin-top: 40px; font-size: 15px }
+</style>
+<script type="module" src="https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module"></script>
+<main>
+  <p class="board">Waveshare ESP32-C6-Touch-AMOLED-2.16</p>
+  <h1>meterClock</h1>
+  <p>Часы с московским временем и ежедневной сверкой по Wi-Fi.</p>
+  <section>
+    <h2>Установка по USB</h2>
+    <p>Откройте страницу в Chrome или Edge на компьютере. Подключите часы кабелем USB‑C с передачей данных. Установка заменит текущую прошивку на этой плате.</p>
+    <p>Нажмите кнопку, выберите USB-порт часов и подтвердите <b>Install meterClock Wi-Fi</b>. Оставьте часы подключёнными до завершения записи.</p>
+    <esp-web-install-button manifest="./manifest.json">
+      <button slot="activate">Установить прошивку</button>
+      <span slot="unsupported">Для установки откройте страницу на компьютере в Chrome или Edge.</span>
+    </esp-web-install-button>
+    <details><summary>Часы не появились в списке портов</summary>
+      <p>Проверьте кабель и закройте программы, занявшие USB-порт. Чтобы войти в режим прошивки, удерживайте BOOT во время включения платы, затем отпустите кнопку и повторите подключение. Если после записи часы остались в этом режиме, включите их заново с отпущенной BOOT.</p>
+    </details>
+  </section>
+  <section>
+    <h2>Подключение к домашней сети</h2>
+    <ol>
+      <li>После первой загрузки часы покажут временную сеть <b>MeterClock-…</b> и пароль. Подключитесь к ней с телефона. Если телефон предлагает отключиться из-за отсутствия интернета, выберите «Остаться».</li>
+      <li>Введите <b>http://192.168.4.1</b> в адресную строку. Укажите точное название домашней сети 2,4 ГГц и её пароль, нажмите «Подключить часы».</li>
+      <li>Дождитесь надписи <b>Time synced (Moscow)</b> на часах. После сверки Wi-Fi выключится. Следующая попытка пройдёт через 24 часа или при новом включении.</li>
+    </ol>
+    <p>На настройку отведено пять минут. Чтобы открыть её снова или сменить сеть, удерживайте боковую кнопку <b>KEY</b> три секунды.</p>
+  </section>
+  <footer><a href="https://github.com/MaximSidorov777/meterClock/releases/latest">Скачать файл прошивки</a> · <a href="https://github.com/MaximSidorov777/meterClock">Исходный код</a></footer>
+</main>
+</html>

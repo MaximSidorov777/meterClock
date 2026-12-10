@@ -1,0 +1,56 @@
+name: Build firmware and USB installer
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+        with:
+          version: 1.6.0
+      - name: Install ESP32 core and Arduino libraries
+        run: |
+          index=https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index --additional-urls "$index"
+          arduino-cli core install esp32:esp32@3.3.11 --additional-urls "$index"
+          arduino-cli lib install lvgl@8.3.11 XPowersLib@0.3.3
+          cp build-config/lv_conf.h ~/Arduino/libraries/lv_conf.h
+      - name: Compile for the 16 MB ESP32-C6
+        run: |
+          arduino-cli compile --fqbn 'esp32:esp32:esp32c6:CDCOnBoot=cdc,CPUFreq=80,FlashFreq=80,FlashMode=qio,FlashSize=16M,PartitionScheme=huge_app' --output-dir "$RUNNER_TEMP/clock" Clock
+      - name: Package the installer
+        run: |
+          cd "$RUNNER_TEMP/clock"
+          for part in bootloader.bin partitions.bin bin; do cp "Clock.ino.$part" "$GITHUB_WORKSPACE/installer/"; done
+          cp boot_app0.bin "$GITHUB_WORKSPACE/installer/"
+          # Keep the application and its hash, omit the unused flash padding.
+          head -c "$((65536 + $(stat -c %s Clock.ino.bin)))" Clock.ino.merged.bin > meterClock-esp32c6.bin
+          cd "$GITHUB_WORKSPACE/installer"
+          python -c "import json,pathlib; assert all(pathlib.Path(p['path']).stat().st_size for p in json.load(open('manifest.json'))['builds'][0]['parts'])"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: ${{ runner.temp }}/clock/meterClock-esp32c6.bin
+          if-no-files-found: error
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: installer
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

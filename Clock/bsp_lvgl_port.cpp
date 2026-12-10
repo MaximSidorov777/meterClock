@@ -165,19 +165,15 @@ void bsp_lvgl_init(I2cMasterBus &i2cbus) {
   ESP_ERROR_CHECK(esp_lcd_new_panel_sh8601(io_handle, &panel_config, &panel_handle));
   ESP_ERROR_CHECK(DisplayPort_DispReset());
   ESP_ERROR_CHECK(esp_lcd_panel_init(panel_handle));
-  uint16_t *buf = (uint16_t *)heap_caps_malloc(BSP_LCD_H_RES * 50 * 2, MALLOC_CAP_DMA);
-  assert(buf);
-  for (int i = 0; i < BSP_LCD_H_RES * 50; i++) {
-    buf[i] = 0xffff;
-  }
-  esp_lcd_panel_draw_bitmap(panel_handle, 0, 0, BSP_LCD_H_RES, 50, buf);
   /*LVGL INIT*/
   lv_init();
-  lv_color_t *buf1 = (lv_color_t *)heap_caps_malloc(BSP_LCD_H_RES * 50 * sizeof(lv_color_t), MALLOC_CAP_DMA);
-  lv_color_t *buf2 = (lv_color_t *)heap_caps_malloc(BSP_LCD_H_RES * 50 * sizeof(lv_color_t), MALLOC_CAP_DMA);
+  // Leave internal RAM available for the radio and the setup web server.
+  constexpr size_t drawPixels = BSP_LCD_H_RES * 20;
+  lv_color_t *buf1 = (lv_color_t *)heap_caps_malloc(drawPixels * sizeof(lv_color_t), MALLOC_CAP_DMA);
+  lv_color_t *buf2 = (lv_color_t *)heap_caps_malloc(drawPixels * sizeof(lv_color_t), MALLOC_CAP_DMA);
   assert(buf1);
   assert(buf2);
-  lv_disp_draw_buf_init(&draw_buf, buf1, buf2, BSP_LCD_H_RES * 50);
+  lv_disp_draw_buf_init(&draw_buf, buf1, buf2, drawPixels);
 
   lv_disp_drv_init(&disp_drv);
   disp_drv.hor_res = BSP_LCD_H_RES;
