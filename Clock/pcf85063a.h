@@ -36,7 +36,7 @@ extern "C" {
 #define PCF85063A_RTC_DAY_ADDR		(0x07) /*!< Day Register Address  */
 #define PCF85063A_RTC_WDAY_ADDR		(0x08) /*!< Weekday Register Address  */
 #define PCF85063A_RTC_MONTH_ADDR		(0x09) /*!< Month Register Address  */
-#define PCF85063A_RTC_YEAR_ADDR		(0x0A)	/*!< Year Register Address (0-99); real year = 1970 + RCC register year */
+#define PCF85063A_RTC_YEAR_ADDR		(0x0A)	/*!< Year Register Address (0-99); real year = 2000 + RTC register year */
 
 /* 
  * Register overview - alarm registers 

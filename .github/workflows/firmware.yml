@@ -24,12 +24,12 @@ jobs:
           cp build-config/lv_conf.h ~/Arduino/libraries/lv_conf.h
       - name: Compile for the 16 MB ESP32-C6
         run: |
-          arduino-cli compile --fqbn 'esp32:esp32:esp32c6:CDCOnBoot=cdc,CPUFreq=80,FlashFreq=80,FlashMode=qio,FlashSize=16M,PartitionScheme=huge_app' --output-dir "$RUNNER_TEMP/clock" Clock
+          arduino-cli compile --fqbn 'esp32:esp32:esp32c6:CDCOnBoot=cdc,CPUFreq=80,FlashFreq=80,FlashMode=qio,FlashSize=16M,PartitionScheme=huge_app' --build-path "$RUNNER_TEMP/clock" Clock
       - name: Package the installer
         run: |
           cd "$RUNNER_TEMP/clock"
           for part in bootloader.bin partitions.bin bin; do cp "Clock.ino.$part" "$GITHUB_WORKSPACE/installer/"; done
-          cp boot_app0.bin "$GITHUB_WORKSPACE/installer/"
+          cp ~/.arduino15/packages/esp32/hardware/esp32/3.3.11/tools/partitions/boot_app0.bin "$GITHUB_WORKSPACE/installer/"
           # Keep the application and its hash, omit the unused flash padding.
           head -c "$((65536 + $(stat -c %s Clock.ino.bin)))" Clock.ino.merged.bin > meterClock-esp32c6.bin
           cd "$GITHUB_WORKSPACE/installer"
